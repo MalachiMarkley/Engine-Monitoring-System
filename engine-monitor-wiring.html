@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>G50 engine monitor wiring guide</title>
+<style>
+:root{--bg:#f6f6f2;--fg:#1d1f20;--mut:#62645f;--line:#c4c6bd;--card:#fff;--acc:#0f6e56;--bad:#a32d2d;--ok:#3b6d11;--warn:#fbeede;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#171a1b;--fg:#e8e9e4;--mut:#9ea29b;--line:#454945;--card:#212526;--acc:#5dcaa5;--bad:#f09595;--ok:#97c459;--warn:#3a2f1a}}
+:root[data-theme="dark"]{--bg:#171a1b;--fg:#e8e9e4;--mut:#9ea29b;--line:#454945;--card:#212526;--acc:#5dcaa5;--bad:#f09595;--ok:#97c459;--warn:#3a2f1a}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:860px;margin:0 auto;padding:20px 16px 48px}
+h1{font-size:24px;margin:0 0 4px;font-weight:600}h2{font-size:18px;margin:32px 0 8px;font-weight:600}h3{font-size:15px;margin:0 0 4px}
+p{margin:0 0 8px}.m{color:var(--mut)}
+.safe{background:var(--warn);border:1px solid var(--line);border-radius:8px;padding:10px 14px}.safe ol{margin:6px 0 0;padding-left:20px}
+.bar{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+button{font:inherit;font-size:13px;padding:5px 11px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--fg);cursor:pointer}
+button.on{border-color:var(--acc);color:var(--acc);font-weight:600}
+svg{width:100%;height:auto;display:block;background:var(--card);border:1px solid var(--line);border-radius:8px}
+svg text{fill:var(--fg);font:500 12px system-ui,sans-serif;text-anchor:middle;dominant-baseline:central}
+svg .s{fill:var(--mut);font-weight:400;font-size:11px}svg .l{text-anchor:start}svg .r{text-anchor:end}
+.el{cursor:pointer}.el rect{fill:var(--bg);stroke:var(--line);stroke-width:1}.el.sel rect{stroke:var(--acc);stroke-width:2.5}
+.w{fill:none;stroke-width:3;cursor:pointer}.gs{stroke:var(--mut);stroke-width:1.5;fill:none}.dim{opacity:.15}
+#det{border:1px solid var(--line);border-radius:8px;background:var(--card);padding:10px 14px;margin-top:8px;min-height:64px}
+table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:5px 6px;border-bottom:1px solid var(--line);text-align:left}
+.bad{color:var(--bad);font-weight:600}.ok{color:var(--ok);font-weight:600}
+.g{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px 16px}
+label{display:block;font-size:13px}input[type=number]{width:100%;font:inherit;padding:4px 6px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--fg)}
+input[type=range]{width:100%}
+#ban{padding:8px 12px;border-radius:8px;border:1px solid var(--line);margin:8px 0;font-weight:600}
+details{border:1px solid var(--line);border-radius:8px;padding:8px 14px;margin:8px 0;background:var(--card)}summary{cursor:pointer;font-weight:600}
+li{margin:3px 0}
+</style></head><body><main>
+<h1>G50 engine monitor wiring guide</h1>
+<p class="m">Wacker Neuson G50 with a John Deere 4045TF290B. ESP32 plus ADS1115 reading oil pressure, coolant temperature, fuel level and battery voltage. Tap any part or wire for details.</p>
+<div class="safe"><strong>Safety rules</strong><ol>
+<li>Don’t touch the Cat Product Link wiring. It may have remote-disable functions.</li>
+<li>Don’t share or replace the factory oil or coolant senders. Use a tee or spare ports so the panel gauges and shutdowns keep working.</li>
+<li>Tap the fuel sender passively, away from the tank. Never connect or disconnect it with the engine running, and keep sparks away from fuel.</li>
+<li>No signal to an ADS1115 input may exceed 3.3V.</li>
+<li>All grounds meet at one point, and the engine block is bonded to it.</li>
+<li>Use a sealed IP65 box away from engine, turbo and alternator heat, with shielded sensor cable and strain relief.</li></ol></div>
+
+<h2>Schematic</h2>
+<div class="bar" id="flt"></div>
+<svg viewBox="0 0 760 440" role="img" aria-label="Wiring schematic of the ESP32 engine monitor">
+<defs><g id="g"><path class="gs" d="M-9 0h18M-6 4h12M-3 8h6"/></g></defs>
+<path class="w" data-c="power" data-k="w12" stroke="#e24b4a" d="M80 34H104M160 34H184M268 34H292"/>
+<path class="w" data-c="power" data-k="w5" stroke="#ef9f27" d="M388 34H680V100"/>
+<path class="w" data-c="power oil" data-k="w5" stroke="#ef9f27" d="M340 54V80H70V96"/>
+<path class="w" data-c="oil" data-k="sig" stroke="#7f77dd" d="M130 116H400M250 116V130M250 156V160"/>
+<path class="w" data-c="coolant" data-k="w33" stroke="#d4537e" d="M70 196H100"/>
+<path class="w" data-c="coolant" data-k="sig" stroke="#7f77dd" d="M160 196H400M250 196V214"/>
+<path class="w" data-c="fuel" data-k="sig" stroke="#7f77dd" d="M130 276H400M250 276V292M250 316V320"/>
+<path class="w" data-c="batt" data-k="sig" stroke="#7f77dd" d="M130 356H400M250 356V372M250 396V400"/>
+<path class="w" data-c="i2c" data-k="w33" stroke="#d4537e" d="M520 134H620"/>
+<path class="w" data-c="i2c" data-k="gnd" stroke="#888780" d="M520 174H620M520 294H540V302"/>
+<path class="w" data-c="i2c" data-k="sda" stroke="#378add" d="M520 214H620"/>
+<path class="w" data-c="i2c" data-k="scl" stroke="#1d9e75" d="M520 254H620"/>
+<g class="el" data-c="power" data-k="battery"><rect x="10" y="14" width="70" height="40" rx="4"/><text x="45" y="30">Battery</text><text class="s" x="45" y="45">12V</text></g>
+<g class="el" data-c="power" data-k="fuse"><rect x="104" y="14" width="56" height="40" rx="4"/><text x="132" y="30">Fuse</text><text class="s" x="132" y="45">5A</text></g>
+<g class="el" data-c="power" data-k="tvs"><rect x="184" y="14" width="84" height="40" rx="4"/><text x="226" y="30">TVS + cap</text><text class="s" x="226" y="45">on input</text></g>
+<g class="el" data-c="power oil" data-k="buck"><rect x="292" y="14" width="96" height="40" rx="4"/><text x="340" y="30">Buck</text><text class="s" x="340" y="45">12V to 5V</text></g>
+<g class="el" data-c="power i2c" data-k="esp32"><rect x="620" y="100" width="120" height="200" rx="6"/><text x="680" y="116">ESP32</text>
+<text class="s l" x="628" y="134">3V3</text><text class="s l" x="628" y="174">GND</text><text class="s l" x="628" y="214">GPIO21</text><text class="s l" x="628" y="254">GPIO22</text><text class="s" x="680" y="284">5V on VIN</text></g>
+<g class="el" data-c="i2c oil coolant fuel batt" data-k="ads"><rect x="400" y="80" width="120" height="340" rx="6"/><text x="460" y="96">ADS1115</text>
+<text class="s l" x="408" y="116">A0</text><text class="s l" x="408" y="196">A1</text><text class="s l" x="408" y="276">A2</text><text class="s l" x="408" y="356">A3</text>
+<text class="s r" x="512" y="134">VDD</text><text class="s r" x="512" y="174">GND</text><text class="s r" x="512" y="214">SDA</text><text class="s r" x="512" y="254">SCL</text><text class="s r" x="512" y="294">ADDR</text></g>
+<g class="el" data-c="oil" data-k="oil"><rect x="10" y="96" width="120" height="40" rx="4"/><text x="70" y="111">Oil pressure</text><text class="s" x="70" y="126">0.5-4.5V</text></g>
+<g class="el" data-c="oil" data-k="oildiv"><rect x="160" y="102" width="60" height="28" rx="4"/><text x="190" y="116">10k</text><rect x="240" y="130" width="20" height="26" rx="3"/><text class="s l" x="268" y="143">15k</text></g>
+<g class="el" data-c="coolant" data-k="w33"><rect x="10" y="182" width="60" height="28" rx="14"/><text x="40" y="196">3.3V</text></g>
+<g class="el" data-c="coolant" data-k="rfix"><rect x="100" y="182" width="60" height="28" rx="4"/><text x="130" y="196">3.3k</text></g>
+<g class="el" data-c="coolant" data-k="ntc"><rect x="210" y="214" width="80" height="28" rx="4"/><text x="250" y="228">NTC sender</text></g>
+<g class="el" data-c="fuel" data-k="fuel"><rect x="10" y="256" width="120" height="40" rx="4"/><text x="70" y="271">Fuel sender</text><text class="s" x="70" y="286">tap wire</text></g>
+<g class="el" data-c="fuel" data-k="fuelc"><rect x="160" y="262" width="60" height="28" rx="4"/><text x="190" y="276">10k</text><rect x="240" y="292" width="20" height="24" rx="3"/><text class="s l" x="268" y="304">3.3V zener</text></g>
+<g class="el" data-c="batt" data-k="batm"><rect x="10" y="336" width="120" height="40" rx="4"/><text x="70" y="351">0-25V module</text><text class="s" x="70" y="366">from fused 12V</text></g>
+<g class="el" data-c="batt" data-k="batz"><rect x="240" y="372" width="20" height="24" rx="3"/><text class="s l" x="268" y="384">3.3V zener</text></g>
+<g class="el" data-k="cat"><rect x="560" y="350" width="180" height="44" rx="4" stroke-dasharray="5 4"/><text x="650" y="366">Cat Product Link</text><text class="s" x="650" y="382">not connected: hands off</text></g>
+<circle cx="250" cy="116" r="3" fill="#7f77dd"/><circle cx="250" cy="196" r="3" fill="#7f77dd"/><circle cx="250" cy="276" r="3" fill="#7f77dd"/><circle cx="250" cy="356" r="3" fill="#7f77dd"/>
+<use href="#g" x="250" y="160"/><use href="#g" x="250" y="246"/><use href="#g" x="250" y="320"/><use href="#g" x="250" y="400"/><use href="#g" x="540" y="302"/>
+</svg>
+<div id="det"><p class="m">Select a part or wire above.</p></div>
+
+<h2>Live check</h2>
+<p class="m">Move the sliders to see what each ADS1115 input sees. Anything over 3.3V is flagged.</p>
+<div class="g" id="sl"></div>
+<table><thead><tr><th>Input</th><th>Sensor side</th><th>At ADC</th><th>Count</th><th>Status</th></tr></thead><tbody id="sim"></tbody></table>
+<details><summary>Parts values and calibration</summary><p class="m">Enter measured values. The coolant calibration points are placeholders until you measure your sender in ice, room-temperature and hot water.</p><div class="g" id="par"></div></details>
+
+<h2>Before you power up</h2>
+<div id="ban"></div><div id="ck"></div>
+<details><summary>Build and calibration steps</summary><ol>
+<li>Install the tee or spare-port fittings with the engine off and cool. Use anaerobic sealant on oil, coolant-safe sealant on coolant, not PTFE tape.</li>
+<li>Run shielded sensor cable away from the alternator and injection lines. Strain-relieve and heat-shrink every splice.</li>
+<li>Power the buck converter alone and confirm 5.0V. Then connect the ESP32 over USB and run an I2C scan. Expect 0x48.</li>
+<li>Calibrate: oil against the panel gauge, coolant with ice, room and hot water, battery against a multimeter, fuel at empty, half and full.</li>
+<li>Run the engine. If readings jump, add a 100 nF capacitor at each ADS input. Check for leaks, confirm the panel gauges still work, and watch for 10-15 minutes.</li></ol></details>
+<details><summary>Parts list (Amazon search terms)</summary><ul>
+<li>ESP32-WROOM-32 DevKitC; ADS1115 16-bit I2C module</li>
+<li>12V to 5V 3A buck converter, waterproof, 40V input</li>
+<li>SMBJ18A or 1.5KE18A TVS; 1000 µF 25V capacitor; inline fuse holder with 5A fuse</li>
+<li>0-100 psi 0.5-4.5V pressure transducer; brass 1/8″ NPT tee and adapters; anaerobic thread sealant</li>
+<li>1/8″ NPT NTC temperature sender; 1% resistor kit (10k, 15k, 3.3k); 3.3V zener diodes</li>
+<li>DIYables 0-25V voltage sensor module</li>
+<li>3-conductor shielded 22 AWG cable; 16 AWG wire; IP65 box with cable glands; weatherproof connectors; adhesive-lined heat shrink</li></ul></details>
+<details><summary>Troubleshooting</summary><ul>
+<li><b>No 0x48 on the scan:</b> check ADDR to GND, 3.3V on VDD, and that SDA and SCL aren’t swapped.</li>
+<li><b>Reading stuck at zero or max:</b> check the sensor ground, a loose signal wire, and a divider wired to the wrong node.</li>
+<li><b>Noisy readings:</b> add 100 nF at the ADS input, move wires away from the alternator, check the ground point.</li>
+<li><b>Oil pressure high at startup:</b> cold thick oil can briefly read near full scale. Compare with the panel gauge when warm.</li>
+<li><b>Coolant reads backwards:</b> the pull-up and sender are swapped, or the calibration points are in the wrong order.</li>
+<li><b>Fuel gauge on the panel changes:</b> the tap is loading the circuit. Remove any divider resistor and recheck.</li></ul></details>
+
+<h2>Still needed from you</h2>
+<ul><li>Measured values of the real resistors</li><li>Coolant sender resistance at three temperatures</li><li>Fuel sender volts at empty and full</li><li>Oil sensor wire colors and thread size, plus the port sizes</li><li>The Cat Product Link model (leave its wiring alone)</li></ul>
+</main>
+<script>
+const $=s=>document.querySelector(s),A=s=>[...document.querySelectorAll(s)];
+const D={
+battery:["Battery, 12V","Source for everything, taken through the 5A fuse close to the battery positive. Expect 12-14.4V. Noisy readings usually mean a poor ground."],
+fuse:["5A inline fuse","Protects the harness. Blade fuse holder as close to the battery as practical."],
+tvs:["TVS diode and 1000 µF capacitor","Across the buck input: SMBJ18A or 1.5KE18A (cathode to +12V, anode to ground) and a 1000 µF 25V capacitor (watch polarity). They absorb generator voltage spikes."],
+buck:["Buck converter","12V to 5V, 3A, 40V input rating. Check for 5.0V before the ESP32 is connected. Feeds ESP32 VIN and the oil pressure sensor."],
+esp32:["ESP32 DevKitC","5V on VIN. 3V3 powers the ADS1115. GPIO21 is SDA, GPIO22 is SCL. Mount in a sealed box away from heat."],
+ads:["ADS1115, 16-bit ADC","Powered at 3.3V. ADDR to GND gives address 0x48. No input may exceed 3.3V (absolute max VDD + 0.3V). At gain 1 (±4.096V) one count is 0.125 mV."],
+oil:["Oil pressure sender","0-100 psi, 0.5-4.5V (25 psi per volt above 0.5V), 5V supply. Confirm wire colors in the listing: 5V on the signal pin can destroy it. Tee at the factory sender port or a spare gallery port. Below 0.4V or above 4.6V means a wiring fault."],
+oildiv:["Oil divider, 10k and 15k","Signal to 10k to node to A0, node to 15k to ground. Ratio 0.6, so 4.5V becomes 2.7V. psi = (Vadc ÷ 0.6 − 0.5) × 25. Use 1% resistors and enter your measured values below."],
+rfix:["Coolant fixed resistor","3.3k 1% (2.2k also works) from 3.3V to the node. R_ntc = Rfix × V ÷ (3.3 − V)."],
+ntc:["Coolant NTC sender","1/8″ NPT one-wire sender, grounded through its threads, so bond the block to the common ground and check continuity. Use a spare port, not the factory sender. Convert resistance with Steinhart-Hart fitted to your three calibration points."],
+fuel:["Fuel sender tap","Passive high-impedance tap, so the panel gauge is unaffected. Measure volts on the wire and ohms across the sender first. Splice away from the tank with adhesive-lined heat shrink."],
+fuelc:["Fuel conditioning","10k series resistor to A2 plus a 3.3V zener to ground. If the wire can exceed 3.3V, add a resistor from A2 to ground as a divider and enter it in the parts values to check it."],
+batm:["Battery voltage module","DIYables 0-25V module with a 5:1 divider. Input across the fused feed, S to A3, GND to the common ground. Vbatt = Vadc × 5 × correction. Calibrate against a multimeter."],
+batz:["3.3V zener on A3","Clamps the input as insurance. Max safe battery input is about 16.5V."],
+cat:["Cat Product Link","Already installed. Don’t tap, splice or power from its wiring. Give the ESP32 its own supply."],
+w12:["+12V wire","Fused battery feed, 16 AWG."],w5:["5V wire","Buck output to ESP32 VIN and the oil pressure sensor."],
+w33:["3.3V wire","ESP32 3V3 to ADS1115 VDD and the coolant pull-up."],
+gnd:["Ground wire","One common ground point: battery −, buck, ESP32, ADS1115, every sensor and the engine block."],
+sda:["SDA","ESP32 GPIO21 to ADS1115 SDA."],scl:["SCL","ESP32 GPIO22 to ADS1115 SCL."],
+sig:["Signal wire","Keep short and shielded. Must stay under 3.3V at the ADS1115 input."]};
+function show(k){const d=D[k];if(!d)return;$("#det").innerHTML="<h3>"+d[0]+"</h3><p>"+d[1]+"</p>";A(".el").forEach(e=>e.classList.toggle("sel",e.dataset.k===k))}
+A("[data-k]").forEach(e=>e.addEventListener("click",()=>show(e.dataset.k)));
+[["all","All"],["power","Power"],["i2c","I2C"],["oil","Oil pressure"],["coolant","Coolant"],["fuel","Fuel"],["batt","Battery"]].forEach(([k,t])=>{const b=document.createElement("button");b.textContent=t;b.onclick=()=>{A("#flt button").forEach(x=>x.classList.toggle("on",x===b));A("svg [data-c]").forEach(e=>e.classList.toggle("dim",k!=="all"&&!e.dataset.c.split(" ").includes(k)))};if(k==="all")b.className="on";$("#flt").appendChild(b)});
+const P={r1:1e4,r2:15e3,rf:3300,rb:0,bc:1,t1:0,r_1:29150,t2:25,r_2:14000,t3:150,r_3:1270};
+[["r1","R1 oil (Ω)"],["r2","R2 oil (Ω)"],["rf","Coolant fixed (Ω)"],["rb","Fuel A2 to GND (Ω, 0 = none)"],["bc","Battery correction"],["t1","Cal 1 °C (placeholder)"],["r_1","Cal 1 Ω (placeholder)"],["t2","Cal 2 °C (placeholder)"],["r_2","Cal 2 Ω (placeholder)"],["t3","Cal 3 °C (placeholder)"],["r_3","Cal 3 Ω (placeholder)"]].forEach(([k,t])=>{const l=document.createElement("label");l.innerHTML=t+'<input type="number" step="any" value="'+P[k]+'">';l.firstElementChild.oninput=e=>{P[k]=parseFloat(e.target.value)||0;calc()};$("#par").appendChild(l)});
+[["oil","Oil pressure (psi)",0,100,1,50],["cool","Coolant (°C)",0,150,1,90],["bat","Battery (V)",10,15,.1,13.8],["fv","Fuel sender wire (V)",0,12,.1,2.5]].forEach(([k,t,a,b,s,v])=>{const l=document.createElement("label");l.innerHTML=t+': <b id="o'+k+'"></b><input class="sl" id="'+k+'" type="range" min="'+a+'" max="'+b+'" step="'+s+'" value="'+v+'">';l.lastElementChild.oninput=calc;$("#sl").appendChild(l)});
+function rOf(t){const L=[P.r_1,P.r_2,P.r_3].map(Math.log),Y=[P.t1,P.t2,P.t3].map(x=>1/(x+273.15));
+const g2=(Y[1]-Y[0])/(L[1]-L[0]),g3=(Y[2]-Y[0])/(L[2]-L[0]),C=(g3-g2)/(L[2]-L[1])/(L[0]+L[1]+L[2]),B=g2-C*(L[0]*L[0]+L[0]*L[1]+L[1]*L[1]),a=Y[0]-(B+C*L[0]*L[0])*L[0];
+const x=(a-1/(t+273.15))/C,y=Math.sqrt(Math.pow(B/(3*C),3)+x*x/4);return Math.exp(Math.cbrt(y-x/2)-Math.cbrt(y+x/2))}
+const f=x=>x.toFixed(2);
+function calc(){const v={};A(".sl").forEach(s=>{v[s.id]=+s.value;$("#o"+s.id).textContent=s.value});const r=[];
+let vs=.5+v.oil*.04,va=vs*P.r2/(P.r1+P.r2);r.push(["A0 oil",v.oil+" psi, sender "+f(vs)+" V",va,vs<.4||vs>4.6]);
+const R=rOf(v.cool);va=3.3*R/(R+P.rf);r.push(["A1 coolant",v.cool+" °C, "+(isFinite(R)?Math.round(R):"?")+" Ω",va,!isFinite(R)]);
+va=P.rb>0?v.fv*P.rb/(1e4+P.rb):v.fv;r.push(["A2 fuel",f(v.fv)+" V on wire",va,false]);
+va=v.bat/5;r.push(["A3 battery",f(v.bat)+" V, reads "+f(va*5*P.bc)+" V",va,false]);
+$("#sim").innerHTML=r.map(x=>{const o=x[2]>3.3,ok=isFinite(x[2]);return"<tr><td>"+x[0]+"</td><td>"+x[1]+"</td><td>"+(ok?f(x[2]):"?")+" V</td><td>"+(ok?Math.round(x[2]/1.25e-4):"?")+'</td><td class="'+(o||x[3]?"bad":"ok")+'">'+(o?"Over 3.3V":x[3]?"Fault range":"OK")+"</td></tr>"}).join("")}
+const CK=["Fuse out. Buck output reads 5.0V with the ESP32 not yet connected","Continuity from engine block, coolant sender body and battery − to the common ground point","Cat Product Link wiring untouched","Factory oil and coolant senders untouched (tee or spare ports used)","Oil sensor wire colors confirmed against the listing, 5V not on the signal pin","Oil divider output reads 2.7V or less at full scale on a multimeter","Coolant node reads between 0 and 3.3V and changes when the sender is warmed","Fuel wire volts measured and 3.3V or less at the A2 input","Battery module output reads about one fifth of battery voltage","ADS1115 on 3.3V, ADDR to GND, and the I2C scan shows 0x48"];
+CK.forEach((t,i)=>{const l=document.createElement("label");l.innerHTML='<input type="checkbox"> '+t;l.firstElementChild.onchange=chk;$("#ck").appendChild(l)});
+function chk(){const n=A("#ck input:checked").length,b=$("#ban");b.textContent=n===CK.length?"All checks done: OK to power up":(CK.length-n)+" checks left before power-up";b.style.color=n===CK.length?"var(--ok)":"var(--mut)"}
+chk();calc();
+</script></body></html>
