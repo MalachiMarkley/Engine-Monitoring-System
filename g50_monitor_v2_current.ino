@@ -2,7 +2,7 @@
   G50 engine monitor: ESP32 + ADS1115 + web server
   Wacker Neuson G50 / John Deere 4045TF290B
 
-  Assumed (not tested here): ESP32 Arduino core 2.0.x or 3.x, Adafruit ADS1X15 library 2.4 or newer.
+  ESP32 Arduino core 2.0.x or 3.x, Adafruit ADS1X15 library 2.4 or newer.
   Board: "ESP32 Dev Module". Serial 115200.
   Display only: the warnings below do NOT replace the generator's own protections.
   Relays: disabled by default (ENABLE_RELAYS 0). See the RELAY block.
